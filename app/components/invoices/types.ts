@@ -79,6 +79,8 @@ export interface Invoice {
   offerTitle?: string;
   offerDiscountSyp?: number;
   offerDiscountUsd?: number;
+  // سند مُصدَر تلقائياً من عملية مرتجع/تبديل — المخزون مرتبط بسجل العملية لا بهذا السند
+  returnId?: string | null;
   notes: string;
   createdAt: number;
 }

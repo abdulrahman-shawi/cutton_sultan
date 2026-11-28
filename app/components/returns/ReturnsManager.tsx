@@ -8,11 +8,12 @@ import ReturnModal from './ReturnModal';
 import ReturnDetailsModal from './ReturnDetailsModal';
 import ConfirmDialog from '../categories/ConfirmDialog';
 import { usePermissions } from '../auth/usePermissions';
+import { loadData, saveData } from '../../../lib/data';
 import { CUSTOMERS_STORAGE_KEY, type Customer } from '../customers/types';
 import { PRODUCTS_STORAGE_KEY, type Product } from '../products/types';
 import { SUBCATEGORIES_STORAGE_KEY, type Subcategory } from '../subcategories/types';
-import { RETURNS_STORAGE_KEY, type ReturnRecord, type ReturnType } from './types';
-import { formatMoney } from '../invoices/types';
+import { RETURNS_STORAGE_KEY, buildReturnInvoice, type ReturnRecord, type ReturnType } from './types';
+import { formatMoney, INVOICES_STORAGE_KEY, type Invoice } from '../invoices/types';
 import DateRangeFilter, { inDateRange } from '../common/DateRangeFilter';
 
 type Filter = 'الكل' | ReturnType;
@@ -46,6 +47,18 @@ function adjustStock(products: Product[], record: ReturnRecord, sign: 1 | -1): P
     });
     return touched ? { ...product, entries } : product;
   });
+}
+
+// إصدار السند المالي المرافق لعملية مرتجع/تبديل و حفظه ضمن الفواتير ليظهر فيها وفي دفتر اليومية
+function issueReturnDocument(record: ReturnRecord): Invoice | null {
+  const invoices = loadData<Invoice[]>(INVOICES_STORAGE_KEY) ?? [];
+  const invoice = buildReturnInvoice(record, nextInvoiceNumber(invoices));
+  if (invoice) saveData(INVOICES_STORAGE_KEY, [invoice, ...invoices]);
+  return invoice;
+}
+
+function nextInvoiceNumber(invoices: Invoice[]): number {
+  return invoices.reduce((max, invoice) => Math.max(max, invoice.number), 0) + 1;
 }
 
 export default function ReturnsManager() {
@@ -84,6 +97,21 @@ export default function ReturnsManager() {
     return () => clearTimeout(timer);
   }, [toast]);
 
+  // تعويض السندات المالية للعمليات المحفوظة قبل إضافة الإصدار التلقائي — يعمل مرة واحدة عند فتح الصفحة
+  // ولا يُكرر إصدار سند لعملية سبق أن صدر لها سند (المطابقة بمعرف العملية)
+  useEffect(() => {
+    const invoices = loadData<Invoice[]>(INVOICES_STORAGE_KEY) ?? [];
+    const generated: Invoice[] = [];
+    let nextNumber = nextInvoiceNumber(invoices);
+    for (const record of records) {
+      if (invoices.some((invoice) => invoice.returnId === record.id)) continue;
+      const invoice = buildReturnInvoice(record, nextNumber++);
+      if (invoice) generated.push(invoice);
+    }
+    if (generated.length > 0) saveData(INVOICES_STORAGE_KEY, [...generated, ...invoices]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const filtered = records.filter(
     (record) =>
       (filter === 'الكل' || record.type === filter) && inDateRange(record.createdAt, dateFrom, dateTo)
@@ -105,14 +133,24 @@ export default function ReturnsManager() {
     const record: ReturnRecord = { ...data, id: crypto.randomUUID(), number, createdAt: Date.now() };
     setRecords((prev) => [record, ...prev]);
     setProducts((prev) => adjustStock(prev, record, 1));
+    const invoice = issueReturnDocument(record);
     setModalOpen(false);
-    setToast(`تم حفظ عملية ${record.type} بنجاح`);
+    setToast(
+      invoice
+        ? `تم حفظ عملية ${record.type} وإصدار سند ${invoice.type} رقم ${invoice.number}`
+        : `تم حفظ عملية ${record.type} بنجاح`
+    );
   };
 
   const handleDelete = () => {
     if (!deleting) return;
     setRecords((prev) => prev.filter((record) => record.id !== deleting.id));
     setProducts((prev) => adjustStock(prev, deleting, -1));
+    // حذف السند المالي المرافق للعملية إن وُجد — أثر المخزون يُدار من سجل العملية وحده
+    const invoices = loadData<Invoice[]>(INVOICES_STORAGE_KEY) ?? [];
+    if (invoices.some((invoice) => invoice.returnId === deleting.id)) {
+      saveData(INVOICES_STORAGE_KEY, invoices.filter((invoice) => invoice.returnId !== deleting.id));
+    }
     setDeleting(null);
     setToast('تم حذف العملية وإرجاع أثرها على المخزون');
   };
@@ -162,7 +200,7 @@ export default function ReturnsManager() {
           <h1 className="text-2xl font-bold text-slate-900">التبديلات والمرتجعات</h1>
           <p className="text-sm text-slate-500 mt-1.5">
             سجّل الأصناف المرتجعة من الزبون أو المبدَّلة. يُحدَّث مخزون المنتجات تلقائياً عند الحفظ أو
-            الحذف، ويُحتسب فرق المبلغ بين المرتجع والبدائل.
+            الحذف، ويُصدَر سند مالي (مدفوعات/مقبوضات) تلقائياً ليظهر في الفواتير ودفتر اليومية.
           </p>
         </div>
         {perms.add && (

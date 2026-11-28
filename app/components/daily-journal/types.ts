@@ -97,12 +97,16 @@ export function manualEntryToRow(entry: JournalEntry): JournalRow {
 }
 
 // فواتير المقبوضات تُقيد في خانة المقبوضات، ومدفوعات الموردين والمصاريف اليومية في خانة المدفوعات
+// وسندات المرتجعات والتبديلات الصادرة تلقائياً تُقيد ببيان «سند» مع سبب العملية من ملاحظاتها
 export function invoiceToJournalRow(invoice: Invoice): JournalRow {
   const partySuffix = invoice.partyName ? ` — ${invoice.partyName}` : '';
+  const description = invoice.returnId
+    ? `سند ${invoice.type} رقم ${invoice.number}${partySuffix}`
+    : `فاتورة ${invoice.type} رقم ${invoice.number}${partySuffix}`;
   return {
     id: `invoice-${invoice.id}`,
     source: 'invoice',
-    description: `فاتورة ${invoice.type} رقم ${invoice.number}${partySuffix}`,
+    description,
     type: invoice.type === 'مقبوضات' ? 'مقبوضات' : 'مدفوعات',
     syp: invoice.totalSyp,
     usd: invoice.totalUsd,

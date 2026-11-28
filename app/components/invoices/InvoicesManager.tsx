@@ -88,6 +88,8 @@ function loadInvoices(): Invoice[] {
 // sign = 1 عند حفظ فاتورة جديدة، و -1 عند حذفها لعكس أثرها على المخزون
 export function adjustStock(products: Product[], invoice: Invoice, sign: 1 | -1): Product[] {
   if (invoice.type === 'مصاريف يومية') return products;
+  // سندات المرتجعات والتبديلات لا تلمس المخزون — أثرها مسجل في سجل العملية نفسه
+  if (invoice.returnId) return products;
   const factor = (invoice.type === 'مقبوضات' ? -1 : 1) * sign;
   return products.map((product) => {
     let touched = false;
