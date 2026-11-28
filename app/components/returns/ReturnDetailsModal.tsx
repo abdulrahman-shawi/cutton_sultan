@@ -39,7 +39,7 @@ function ItemsTable({ title, items, tone }: { title: string; items: ReturnItem[]
             <ul className="divide-y divide-slate-100">
               {items.map((item) => (
                 <li key={item.key} className={`grid ${gridTemplate} items-center gap-3 px-4 py-3`}>
-                  <p className="text-sm font-medium text-slate-700 truncate">{item.name}</p>
+                  <p className="text-sm font-medium text-slate-700 break-words">{item.name}</p>
                   <span className="text-sm text-slate-600 text-center">{item.quantity}</span>
                   <span className="text-sm text-slate-600 text-center">
                     {formatPrice(item.price)}{' '}
