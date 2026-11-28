@@ -8,7 +8,7 @@ import ReturnModal from './ReturnModal';
 import ReturnDetailsModal from './ReturnDetailsModal';
 import ConfirmDialog from '../categories/ConfirmDialog';
 import { usePermissions } from '../auth/usePermissions';
-import { loadData, saveData } from '../../../lib/data';
+import { loadData, saveData } from '../../lib/data';
 import { CUSTOMERS_STORAGE_KEY, type Customer } from '../customers/types';
 import { PRODUCTS_STORAGE_KEY, type Product } from '../products/types';
 import { SUBCATEGORIES_STORAGE_KEY, type Subcategory } from '../subcategories/types';
