@@ -14,6 +14,8 @@ import {
   Eye,
   Heart,
   Layers,
+  LayoutDashboard,
+  LogIn,
   MessageCircle,
   Minus,
   PackageSearch,
@@ -27,6 +29,8 @@ import {
   X,
 } from 'lucide-react';
 import { formatPrice } from '../components/products/types';
+import { getSession, type Session } from '../components/auth/auth';
+import { getDefaultPath } from '../components/auth/permissions';
 
 interface CatalogEntry {
   color: string;
@@ -316,9 +320,14 @@ export default function ShopCatalog({ mode = 'full' }: { mode?: 'home' | 'full' 
   const [favoritesOnly, setFavoritesOnly] = useState(false);
   const [pickedQty, setPickedQty] = useState(1);
   const [newsletterName, setNewsletterName] = useState('');
+  const [session, setSession] = useState<Session | null>(null);
   const productsSectionRef = useRef<HTMLElement>(null);
   const offersSectionRef = useRef<HTMLElement>(null);
   const favSectionRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    setSession(getSession());
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -919,6 +928,18 @@ export default function ShopCatalog({ mode = 'full' }: { mode?: 'home' | 'full' 
             >
               <MessageCircle className="w-4 h-4" aria-hidden="true" />
               <span className="hidden md:inline">تواصل معنا</span>
+            </Link>
+            <Link
+              href={session ? getDefaultPath(session.roleId) : '/login'}
+              className="flex items-center gap-2 text-sm font-semibold px-4 py-3 rounded-full border transition-colors hover:bg-slate-50"
+              style={{ borderColor: LINE, color: PURPLE }}
+            >
+              {session ? (
+                <LayoutDashboard className="w-4 h-4" aria-hidden="true" />
+              ) : (
+                <LogIn className="w-4 h-4" aria-hidden="true" />
+              )}
+              <span className="hidden sm:inline">{session ? 'لوحة التحكم' : 'تسجيل الدخول'}</span>
             </Link>
           </div>
         </div>
