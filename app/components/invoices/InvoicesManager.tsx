@@ -249,7 +249,7 @@ export default function InvoicesManager() {
             </button>
           ))}
         </div>
-        <DateRangeFilter from={dateFrom} to={dateTo} onChange={(f, t) => { setDateFrom(f); setDateTo(t); }} />
+        <DateRangeFilter withPresets from={dateFrom} to={dateTo} onChange={(f, t) => { setDateFrom(f); setDateTo(t); }} />
       </div>
 
       <InvoiceList
