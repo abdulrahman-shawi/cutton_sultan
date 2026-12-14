@@ -87,6 +87,7 @@ export default function InvoiceModal({ customers, suppliers, products, subcatego
   const [error, setError] = useState('');
   const [scanning, setScanning] = useState(false);
   const [scanError, setScanError] = useState('');
+  const [scanNotice, setScanNotice] = useState('');
   const [scanInput, setScanInput] = useState('');
   const scanInputRef = useRef<HTMLInputElement>(null);
   const [exchangeRate, setExchangeRate] = useState(() => {
@@ -232,11 +233,23 @@ export default function InvoiceModal({ customers, suppliers, products, subcatego
     );
   };
 
+  useEffect(() => {
+    if (!scanNotice) return;
+    const timer = setTimeout(() => setScanNotice(''), 2500);
+    return () => clearTimeout(timer);
+  }, [scanNotice]);
+
   const handleScan = (raw: string) => {
-    const value = normalizeBarcode(raw);
+    const qrBarcode = raw.match(/[?&]b=(\d{8,14})/)?.[1];
+    setScanNotice('');
+    if (!qrBarcode && /^(https?:\/\/|www\.)/i.test(raw.trim())) {
+      setScanError('رمز QR هذا يفتح صفحة السعر فقط — امسح الباركود الخطي (الأرقام) على الملصق');
+      return;
+    }
+    const value = normalizeBarcode(qrBarcode ?? raw);
     setScanError('');
-    if (!/^\d{13}$/.test(value)) {
-      setScanError('الرمز الممسوح ليس باركود منتج — امسح باركود التفصيلة على الملصق');
+    if (!/^\d{8,14}$/.test(value)) {
+      setScanError('الرمز الممسوح ليس باركود منتج — امسح الباركود الخطي على الملصق');
       return;
     }
     const option = entryOptions.find((entry) => entry.barcode === value);
@@ -251,6 +264,7 @@ export default function InvoiceModal({ customers, suppliers, products, subcatego
     const basePrice = type === 'مدفوعات' ? option.wholesalePrice : option.retailPrice;
     const forceSyp = type === 'مقبوضات' && option.currency === 'USD';
     const label = optionLabel(option);
+    setScanNotice(`تمت إضافة «${label}»`);
     setItems((prev) => {
       const existing = prev.find((item) => item.entryBarcode === value);
       if (existing) {
@@ -668,10 +682,19 @@ export default function InvoiceModal({ customers, suppliers, products, subcatego
                   </button>
                 </div>
               )}
-              {scanError && <p className="text-xs text-amber-600 mb-3">{scanError}</p>}
+              {(scanError || scanNotice) && (
+                <p className={`text-xs mb-3 ${scanError ? 'text-amber-600' : 'text-emerald-600'}`}>
+                  {scanError || scanNotice}
+                </p>
+              )}
               {scanning && !isExpense && (
                 <div className="mb-3">
-                  <CameraScanner onDetected={handleScan} />
+                  <CameraScanner
+                    autoStart
+                    continuous
+                    onDetected={handleScan}
+                    onClose={() => setScanning(false)}
+                  />
                 </div>
               )}
 

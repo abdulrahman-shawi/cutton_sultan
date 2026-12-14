@@ -67,7 +67,7 @@ export default function EntryDetailsModal({ product, subcategories, onClose }: E
     const pieceName = subName || fullName;
     const subtitle = subName ? fullName : undefined;
     const storeName = loadStoreName();
-    const params = new URLSearchParams({ n: pieceName, p: String(Math.round(priceSyp)) });
+    const params = new URLSearchParams({ n: pieceName, p: String(Math.round(priceSyp)), b: entry.barcode });
     if (storeName) params.set('st', storeName);
     const pageUrl = `${window.location.origin}/p?${params.toString()}`;
     downloadProductLabel(
